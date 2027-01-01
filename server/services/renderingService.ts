@@ -3,8 +3,11 @@ import { config } from "../config.js";
 import fs from "fs/promises";
 import { randomUUID, UUID } from "crypto";
 import { concatVideos, trimVideo } from "./ffmpegService.js";
+import { buildAudioArgs, buildTrackMetadataArgs, getAudioTracks, planAudio } from "./audioService.js";
+import { RenderOptions } from "../types/RenderOptions.js";
 import { Media } from "../types/Media.js";
 import { safeJoin } from "../utils/PathUtils.js";
+import { ClipDetails } from "../utils/renderLog.js";
 import { BadRequestError } from "../controllers/errors.js";
 
 type TrimParams = {
@@ -29,7 +32,7 @@ export async function renderTrim(options: TrimParams) {
   return options.outputFile;
 }
 
-export async function renderTimeline(jobId: UUID, media: Media[], outputFile: string, onProgress?: (percent: number, message?: string) => void): Promise<string> {
+export async function renderTimeline(jobId: UUID, media: Media[], outputFile: string, { audioMode, encodingSpeed }: RenderOptions, onProgress?: (percent: number, message?: string) => void, onClip?: (clip: ClipDetails) => void): Promise<string> {
   if (!media.length) {
     throw new BadRequestError("Media array is empty");
   }
@@ -44,6 +47,13 @@ export async function renderTimeline(jobId: UUID, media: Media[], outputFile: st
   await fs.mkdir(jobDir, { recursive: true });
 
   try {
+    const inputPaths = sortedMedia.map(clip => safeJoin(config.inputFolder, clip.inputFile));
+    const audioTracks = await Promise.all(inputPaths.map(getAudioTracks));
+    const { outputTracks, clipSources } = planAudio(
+      sortedMedia.map((clip, i) => ({ tracks: audioTracks[i], selected: clip.audioTracks })),
+      audioMode
+    );
+
     const trimmedFiles: string[] = [];
 
     for (let i = 0; i < sortedMedia.length; i++) {
@@ -53,19 +63,30 @@ export async function renderTimeline(jobId: UUID, media: Media[], outputFile: st
         throw new Error(`Invalid time range for clip ${i}`);
       }
 
-      const inputPath = safeJoin(config.inputFolder, clip.inputFile);
+      onClip?.({
+        number: i + 1,
+        clipCount: sortedMedia.length,
+        inputFile: clip.inputFile,
+        startTime: clip.startTime,
+        endTime: clip.endTime,
+        usedTracks: clipSources[i].flat(),
+        trackCount: audioTracks[i].length
+      });
+
       const tempOutput = path.join(jobDir, `trim_${i}.mp4`);
 
       await trimVideo({
-        inputPath,
+        inputPath: inputPaths[i],
         outputPath: tempOutput,
         start: clip.startTime,
         end: clip.endTime,
         reencode: true,
+        encodingSpeed,
+        audioArgs: buildAudioArgs(outputTracks, clipSources[i]),
         onProgress: (p) => {
-          if (!p.out_time_ms) return;
-
           const seconds = Number(p.out_time_ms) / 1_000_000;
+          if (!Number.isFinite(seconds)) return; // ffmpeg can report "N/A"
+
           const overall =
             (processedDuration + seconds) / totalDuration;
 
@@ -88,7 +109,7 @@ export async function renderTimeline(jobId: UUID, media: Media[], outputFile: st
     const finalOutput = safeJoin(config.outputFolder, outputFile);
 
     onProgress?.(99, "Concatenating");
-    await concatVideos(concatPath, finalOutput);
+    await concatVideos(concatPath, finalOutput, buildTrackMetadataArgs(outputTracks));
     onProgress?.(100, "Completed");
 
     return outputFile;

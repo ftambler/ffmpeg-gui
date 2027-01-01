@@ -3,6 +3,7 @@ import cors from "cors";
 import path from "path";
 import { fileURLToPath } from "url";
 import renderRoutes from "./routes/renderRoutes.js";
+import { getBestEncoder } from "./services/encoderService.js";
 
 const app = express();
 
@@ -27,4 +28,5 @@ const PORT = 3000;
 
 app.listen(PORT, "0.0.0.0", () => {
   console.log(`Server running on port ${PORT}`);
+  getBestEncoder(); // Checked now so the log shows if the GPU is used
 });

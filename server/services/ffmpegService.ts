@@ -1,5 +1,6 @@
 import { runFFmpeg } from "../infrastructure/ffmpegInfra.js";
-import { buildVideoEncoderArgs, invalidateEncoder } from "./encoderService.js";
+import { buildVideoEncoderArgs, getBestEncoder, recheckEncoder } from "./encoderService.js";
+import { EncodingSpeed } from "../types/RenderOptions.js";
 
 type TrimOptions = {
   inputPath: string;
@@ -7,17 +8,20 @@ type TrimOptions = {
   start: number;
   end: number;
   reencode?: boolean;
+  audioArgs?: string[];
+  encodingSpeed?: EncodingSpeed;
   onProgress?: (data: Record<string, string>) => void;
 };
 
 async function executeTrim(options: TrimOptions, encoderArgs: string[]): Promise<void> {
-  const { inputPath, outputPath, start, end, reencode = true, onProgress } = options;
+  const { inputPath, outputPath, start, end, reencode = true, audioArgs = [], onProgress } = options;
 
   const args = reencode
     ? [
       "-ss", start.toString(),
       "-i", inputPath,
       "-t", (end - start).toString(),
+      ...audioArgs,
       ...encoderArgs,
       "-c:a", "aac",
       "-b:a", "192k",
@@ -38,36 +42,42 @@ async function executeTrim(options: TrimOptions, encoderArgs: string[]): Promise
 }
 
 export async function trimVideo(options: TrimOptions): Promise<void> {
+  const { encodingSpeed = "very-fast" } = options;
+
   if (!options.reencode) {
     return executeTrim(options, []);
   }
 
+  const encoder = getBestEncoder();
+
   try {
     await executeTrim(
       options,
-      buildVideoEncoderArgs()
+      buildVideoEncoderArgs(encodingSpeed, encoder)
     );
   } catch (error) {
-    console.warn(
-      "Hardware encoder failed. Falling back to libx264.",
-      error
-    );
+    if (encoder === "libx264") throw error;
 
-    invalidateEncoder();
+    const reason = error instanceof Error ? error.message : error;
+    console.warn(`GPU failed on this clip, using the CPU instead. ${reason}`);
+    recheckEncoder(encoder);
 
     await executeTrim(
       options,
-      buildVideoEncoderArgs("libx264")
+      buildVideoEncoderArgs(encodingSpeed, "libx264")
     );
   }
 }
 
-export async function concatVideos(concatFilePath: string, outputPath: string) {
+export async function concatVideos(concatFilePath: string, outputPath: string, metadataArgs: string[] = []) {
   return runFFmpeg([
     "-f", "concat",
     "-safe", "0",
     "-i", concatFilePath,
+    "-map", "0:v?",
+    "-map", "0:a?",
     "-c", "copy",
+    ...metadataArgs,
     "-y",
     outputPath
   ]);
