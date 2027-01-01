@@ -1,13 +1,12 @@
 import { useState } from "react";
 
 import { useTimeline } from "../hooks/useTimeline";
-import type { VideoOutputFormat } from "../types/VideoOutputFormat";
+import type { AudioMode } from "../types/Audio";
+import { multiTrackFormats, type VideoOutputFormat } from "../types/VideoOutputFormat";
 import { TimelineSection } from "../components/EditVideo/TimelineSection";
 import OutputSettings from "../components/EditVideo/OutputSettings";
-import TrimActionPanel from "../components/EditVideo/TrimActionPanel";
 import { TimelineContextMenu } from "../components/EditVideo/TimelineContextMenu";
 import { TrimPopup } from "../components/EditVideo/TrimPopup";
-import { SourceMediaSection } from "../components/EditVideo/SourceMediaSection";
 import { useFileImport } from "../hooks/useFileImport";
 import { useTimelineRender } from "../hooks/useTimelineRender";
 import { useTrimState } from "../hooks/useTrimState";
@@ -16,10 +15,12 @@ export default function TimelineEditor() {
   const { createClips } = useFileImport();
   const timeline = useTimeline();
   const render = useTimelineRender();
-  const { target, draft, setDraft, open, close } = useTrimState();
+  const { target, draft, setRange, toggleTrack, open, close } = useTrimState();
 
   const [outputName, setOutputName] = useState("");
   const [outputFormat, setOutputFormat] = useState<VideoOutputFormat>("mp4");
+  const [preferredAudioMode, setPreferredAudioMode] = useState<AudioMode>("separate");
+  const audioMode = multiTrackFormats.includes(outputFormat) ? preferredAudioMode : "merge";
   const [contextMenu, setContextMenu] = useState<{ x: number; y: number; id: string } | null>(null);
 
   async function handleFiles(files: File[]) {
@@ -36,20 +37,17 @@ export default function TimelineEditor() {
             render.submit(
               timeline.clips,
               outputName,
-              outputFormat
+              outputFormat,
+              audioMode
             );
           }}
           className="flex flex-col gap-8"
         >
-          <SourceMediaSection
-            disabled={render.isSubmitting}
-            onFiles={handleFiles}
-          />
-
           <TimelineSection
             clips={timeline.clips}
             selectedId={timeline.selectedId}
             disabled={render.isSubmitting}
+            onFiles={handleFiles}
             onSelect={timeline.setSelectedId}
             onContext={(e, id) =>
               setContextMenu({ x: e.clientX, y: e.clientY, id })
@@ -60,20 +58,18 @@ export default function TimelineEditor() {
           <OutputSettings
             outputName={outputName}
             outputFormat={outputFormat}
+            audioMode={audioMode}
+            status={render.status}
+            progress={render.progress}
+            error={render.error}
             disabled={render.isSubmitting}
             onChange={(field, value) => {
               if (field === "outputName") setOutputName(value);
               if (field === "outputFormat")
                 setOutputFormat(value as VideoOutputFormat);
+              if (field === "audioMode")
+                setPreferredAudioMode(value as AudioMode);
             }}
-          />
-
-          <TrimActionPanel
-            status={render.status}
-            progress={render.progress}
-            error={render.error}
-            disabled={render.isSubmitting}
-            submitLabel="Render Timeline"
           />
         </form>
       </div>
@@ -107,15 +103,15 @@ export default function TimelineEditor() {
         <TrimPopup
           clip={target}
           draft={draft}
-          onChange={(start, end) =>
-            setDraft({ start, end })
-          }
+          onChange={setRange}
+          onToggleTrack={toggleTrack}
           onCancel={close}
           onApply={() => {
             timeline.update(
               target.id,
               draft.start,
-              draft.end
+              draft.end,
+              draft.selectedTracks
             );
             close();
           }}

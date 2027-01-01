@@ -15,6 +15,7 @@ This application allows you to:
 - Select multiple videos from a mounted input folder  
 - Trim videos by start and end time  
 - Concatenate multiple videos together
+- Keep audio tracks separate or merge selected ones into one  
 - Re-encode into supported output formats  
 - Save processed videos to an output folder  
 - Run everything locally inside Docker  

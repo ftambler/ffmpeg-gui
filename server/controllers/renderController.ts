@@ -3,9 +3,10 @@ import { randomUUID } from "crypto";
 
 import { createJob, updateJob } from "../utils/jobManager.js";
 import { renderTimeline } from "../services/renderingService.js";
+import { parseAudioMode } from "../services/audioService.js";
 
 export async function handleVideoEdit(req: Request, res: Response) {
-  const { media, outputFile } = req.body;
+  const { media, outputFile, audioMode } = req.body;
 
   const jobId = randomUUID();
   createJob(jobId);
@@ -16,7 +17,7 @@ export async function handleVideoEdit(req: Request, res: Response) {
     try {
       updateJob(jobId, { status: "running" });
 
-      await renderTimeline(jobId, media, outputFile, (progress, message) => {
+      await renderTimeline(jobId, media, outputFile, parseAudioMode(audioMode), (progress, message) => {
         updateJob(jobId, {
           progress,
           message,

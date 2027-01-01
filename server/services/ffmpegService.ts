@@ -7,17 +7,19 @@ type TrimOptions = {
   start: number;
   end: number;
   reencode?: boolean;
+  audioArgs?: string[];
   onProgress?: (data: Record<string, string>) => void;
 };
 
 async function executeTrim(options: TrimOptions, encoderArgs: string[]): Promise<void> {
-  const { inputPath, outputPath, start, end, reencode = true, onProgress } = options;
+  const { inputPath, outputPath, start, end, reencode = true, audioArgs = [], onProgress } = options;
 
   const args = reencode
     ? [
       "-ss", start.toString(),
       "-i", inputPath,
       "-t", (end - start).toString(),
+      ...audioArgs,
       ...encoderArgs,
       "-c:a", "aac",
       "-b:a", "192k",
@@ -62,12 +64,15 @@ export async function trimVideo(options: TrimOptions): Promise<void> {
   }
 }
 
-export async function concatVideos(concatFilePath: string, outputPath: string) {
+export async function concatVideos(concatFilePath: string, outputPath: string, metadataArgs: string[] = []) {
   return runFFmpeg([
     "-f", "concat",
     "-safe", "0",
     "-i", concatFilePath,
+    "-map", "0:v?",
+    "-map", "0:a?",
     "-c", "copy",
+    ...metadataArgs,
     "-y",
     outputPath
   ]);

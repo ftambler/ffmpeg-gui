@@ -1,18 +1,20 @@
 import { useEffect, useRef, useState } from "react";
+import type { TrimDraft } from "../../hooks/useTrimState";
 import type { MediaDraft } from "../../types/MediaDraft";
 import { formatTime } from "../../utils/timeUtils";
 
 type TrimPopupProps = {
   clip: MediaDraft;
-  draft: { start: number; end: number };
+  draft: TrimDraft;
   onChange: (start: number, end: number) => void;
+  onToggleTrack: (track: number) => void;
   onCancel: () => void;
   onApply: () => void;
 };
 
 const STEP = 0.5;
 
-export function TrimPopup({ clip, draft, onChange, onCancel, onApply }: TrimPopupProps) {
+export function TrimPopup({ clip, draft, onChange, onToggleTrack, onCancel, onApply }: TrimPopupProps) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
 
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
@@ -67,7 +69,7 @@ export function TrimPopup({ clip, draft, onChange, onCancel, onApply }: TrimPopu
 
   return (
     <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50">
-      <div className="bg-slate-900 p-6 rounded-xl w-[900px] max-w-full">
+      <div className="bg-slate-900 p-6 rounded-xl w-[900px] max-w-full max-h-full overflow-y-auto scroll-bar">
         <h2 className="text-lg font-semibold mb-4">
           Trim: {clip.file.name}
         </h2>
@@ -164,6 +166,25 @@ export function TrimPopup({ clip, draft, onChange, onCancel, onApply }: TrimPopu
                 </div>
               </div>
             </div>
+          )}
+
+          {clip.audioTracks && clip.audioTracks.length > 0 && (
+            <fieldset className="mt-4">
+              <legend className="text-sm font-medium text-slate-300 mb-2">Audio tracks</legend>
+
+              <div className="flex flex-wrap gap-x-6 gap-y-2">
+                {clip.audioTracks.map((track, i) => (
+                  <label key={i} className="flex items-center gap-2 text-sm text-slate-300">
+                    <input type="checkbox" checked={draft.selectedTracks.includes(i)}
+                      onChange={() => onToggleTrack(i)}
+                      className="accent-blue-500"
+                    />
+                    Track {i + 1}
+                    <span className="text-slate-500">{track.title ?? track.language}</span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
           )}
 
           {error && (

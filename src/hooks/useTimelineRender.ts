@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { RenderService } from "../services/renderService";
 import { useRenderProgress } from "./useRenderProgress";
+import type { AudioMode } from "../types/Audio";
 import type { MediaDraft } from "../types/MediaDraft";
 
 export function useTimelineRender() {
@@ -12,7 +13,8 @@ export function useTimelineRender() {
   async function submit(
     clips: MediaDraft[],
     outputName: string,
-    outputFormat: string
+    outputFormat: string,
+    audioMode: AudioMode
   ) {
     setError(undefined);
 
@@ -31,13 +33,15 @@ export function useTimelineRender() {
       startTime: c.startTime,
       endTime: c.endTime,
       timelineStartTime: c.timelineStartTime,
+      audioTracks: c.audioTracks ? c.selectedTracks : undefined,
     }));
 
     try {
       const { jobId } =
         await RenderService.requestTimelineRender(
           payload,
-          `${outputName}.${outputFormat}`
+          `${outputName}.${outputFormat}`,
+          audioMode
         );
 
       start(jobId); // this controls lifecycle

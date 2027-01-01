@@ -31,12 +31,12 @@ export function useTimeline() {
     setClips((prev) => rebuild([...prev, ...newClips]));
   }
 
-  function update(id: string, start: number, end: number) {
+  function update(id: string, start: number, end: number, selectedTracks: number[]) {
     setClips((prev) =>
       rebuild(
         prev.map((clip) =>
           clip.id === id
-            ? { ...clip, startTime: start, endTime: end }
+            ? { ...clip, startTime: start, endTime: end, selectedTracks }
             : clip
         )
       )
