@@ -1,5 +1,5 @@
 import dotenv from "dotenv";
-dotenv.config();
+dotenv.config({ quiet: true });
 
 const INPUT_FOLDER = process.env.INPUT_FOLDER;
 const OUTPUT_FOLDER = process.env.OUTPUT_FOLDER;

@@ -8,6 +8,7 @@ let cachedBestEncoder: string | null = null;
 const priority = [
   "h264_nvenc",
   "h264_qsv",
+  "h264_vaapi",
   "h264_videotoolbox",
   "h264_amf",
   "libx264",
@@ -27,11 +28,10 @@ function canUseEncoder(encoder: string): boolean {
       "-f",
       "lavfi",
       "-i",
-      "color=size=128x128:rate=1",
+      "color=size=256x256:rate=30",
       "-frames:v",
       "1",
-      "-c:v",
-      encoder,
+      ...buildVideoEncoderArgs("very-fast", encoder),
       "-f",
       "null",
       "-"
@@ -53,8 +53,6 @@ function detectBestEncoder(): string {
     if (canUseEncoder(encoder)) {
       return encoder;
     }
-
-    console.warn(`Encoder ${encoder} detected but unusable`);
   }
 
   return "libx264";
@@ -65,16 +63,21 @@ export function getBestEncoder(): string {
     cachedBestEncoder = detectBestEncoder();
 
     console.log(
-      `Selected ${cachedBestEncoder === "libx264" ? "CPU" : "hardware"
-      } encoder: ${cachedBestEncoder}`
+      cachedBestEncoder === "libx264"
+        ? "Rendering with the CPU (libx264)"
+        : `Rendering with the GPU (${cachedBestEncoder})`
     );
   }
 
   return cachedBestEncoder;
 }
 
-export function invalidateEncoder(): void {
-  cachedBestEncoder = "libx264";
+/** Switches to the CPU for good, but only if the GPU itself stopped working. */
+export function recheckEncoder(encoder: string): void {
+  if (!canUseEncoder(encoder)) {
+    console.warn(`GPU encoder ${encoder} stopped working, using the CPU from now on`);
+    cachedBestEncoder = "libx264";
+  }
 }
 
 type EncoderConfig = {
@@ -88,7 +91,8 @@ const configs: Record<string, EncoderConfig> = {
     args: [
       "-c:v", "h264_nvenc",
       "-rc", "vbr",
-      "-cq", "18",
+      // Similar quality to CRF 18 in libx264, lower values make much bigger files
+      "-cq", "26",
       "-b:v", "0"
     ],
     speedArgs: {
@@ -112,6 +116,18 @@ const configs: Record<string, EncoderConfig> = {
       slow: ["-preset", "slow"],
       "very-slow": ["-preset", "veryslow"]
     }
+  },
+
+  // Intel and AMD on Linux
+  h264_vaapi: {
+    args: [
+      "-init_hw_device", "vaapi=gpu",
+      "-filter_hw_device", "gpu",
+      "-vf", "format=nv12,hwupload",
+      "-c:v", "h264_vaapi",
+      "-rc_mode", "CQP",
+      "-qp", "20"
+    ]
   },
 
   h264_videotoolbox: {
@@ -162,7 +178,7 @@ export function parseEncodingSpeed(value: unknown): EncodingSpeed {
   return speed;
 }
 
-export function buildVideoEncoderArgs(speed: EncodingSpeed, encoder = getBestEncoder()): string[] {
+export function buildVideoEncoderArgs(speed: EncodingSpeed, encoder: string): string[] {
   const { args, speedArgs } = configs[encoder] ?? configs.libx264;
   return [...args, ...(speedArgs?.[speed] ?? [])];
 }
