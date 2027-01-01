@@ -4,7 +4,7 @@ import fs from "fs/promises";
 import { randomUUID, UUID } from "crypto";
 import { concatVideos, trimVideo } from "./ffmpegService.js";
 import { buildAudioArgs, buildTrackMetadataArgs, getAudioTracks, planAudio } from "./audioService.js";
-import { AudioMode } from "../types/Audio.js";
+import { RenderOptions } from "../types/RenderOptions.js";
 import { Media } from "../types/Media.js";
 import { safeJoin } from "../utils/PathUtils.js";
 import { BadRequestError } from "../controllers/errors.js";
@@ -31,7 +31,7 @@ export async function renderTrim(options: TrimParams) {
   return options.outputFile;
 }
 
-export async function renderTimeline(jobId: UUID, media: Media[], outputFile: string, audioMode: AudioMode, onProgress?: (percent: number, message?: string) => void): Promise<string> {
+export async function renderTimeline(jobId: UUID, media: Media[], outputFile: string, { audioMode, encodingSpeed }: RenderOptions, onProgress?: (percent: number, message?: string) => void): Promise<string> {
   if (!media.length) {
     throw new BadRequestError("Media array is empty");
   }
@@ -70,6 +70,7 @@ export async function renderTimeline(jobId: UUID, media: Media[], outputFile: st
         start: clip.startTime,
         end: clip.endTime,
         reencode: true,
+        encodingSpeed,
         audioArgs: buildAudioArgs(outputTracks, clipSources[i]),
         onProgress: (p) => {
           if (!p.out_time_ms) return;

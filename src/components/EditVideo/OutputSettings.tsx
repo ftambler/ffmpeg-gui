@@ -1,18 +1,20 @@
 import type { AudioMode } from "../../types/Audio";
+import { encodingSpeeds, type EncodingSpeed } from "../../types/RenderOptions";
 import { multiTrackFormats, videoOutputFormats, type VideoOutputFormat } from "../../types/VideoOutputFormat";
 
 interface OutputSettingsProps {
     outputName: string;
     outputFormat: VideoOutputFormat;
     audioMode: AudioMode;
+    encodingSpeed: EncodingSpeed;
     status: "idle" | "processing" | "completed" | "failed";
     progress: number;
     error?: string;
     disabled?: boolean;
-    onChange: (field: "outputName" | "outputFormat" | "audioMode", value: string) => void;
+    onChange: (field: "outputName" | "outputFormat" | "audioMode" | "encodingSpeed", value: string) => void;
 }
 
-export default function OutputSettings({ outputName, outputFormat, audioMode, status, progress, error, disabled, onChange }: OutputSettingsProps) {
+export default function OutputSettings({ outputName, outputFormat, audioMode, encodingSpeed, status, progress, error, disabled, onChange }: OutputSettingsProps) {
     return (
         <section className="bg-slate-900 border border-slate-800 rounded-xl p-4 lg:p-5 shadow">
             <h2 className="font-semibold tracking-widest mb-3">
@@ -60,6 +62,34 @@ export default function OutputSettings({ outputName, outputFormat, audioMode, st
                     </select>
                 </div>
             </div>
+
+            <details className="mt-4">
+                <summary className="w-fit cursor-pointer text-sm font-medium text-slate-400 hover:text-slate-200">
+                    Advanced
+                </summary>
+
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-3">
+                    <div className="flex flex-col gap-2">
+                        <label htmlFor="encodingSpeed" className="text-sm font-medium text-slate-300">Encoding Speed</label>
+                        <select
+                            id="encodingSpeed"
+                            value={encodingSpeed}
+                            disabled={disabled}
+                            onChange={(e) => onChange("encodingSpeed", e.target.value)}
+                            className="border border-slate-700 bg-slate-950/70 text-slate-100 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed"
+                        >
+                            {encodingSpeeds.map(({ value, label }) => (
+                                <option key={value} value={value}>
+                                    {label}
+                                </option>
+                            ))}
+                        </select>
+                        <p className="text-xs text-slate-400">
+                            Slower speeds can make smaller files.
+                        </p>
+                    </div>
+                </div>
+            </details>
 
             <div className="flex flex-col gap-3 mt-5">
                 {error && (
