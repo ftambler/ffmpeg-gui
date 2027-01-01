@@ -1,5 +1,5 @@
 import { runFFmpeg } from "../infrastructure/ffmpegInfra.js";
-import { buildVideoEncoderArgs, invalidateEncoder } from "./encoderService.js";
+import { buildVideoEncoderArgs, getBestEncoder, recheckEncoder } from "./encoderService.js";
 import { EncodingSpeed } from "../types/RenderOptions.js";
 
 type TrimOptions = {
@@ -48,18 +48,19 @@ export async function trimVideo(options: TrimOptions): Promise<void> {
     return executeTrim(options, []);
   }
 
+  const encoder = getBestEncoder();
+
   try {
     await executeTrim(
       options,
-      buildVideoEncoderArgs(encodingSpeed)
+      buildVideoEncoderArgs(encodingSpeed, encoder)
     );
   } catch (error) {
-    console.warn(
-      "Hardware encoder failed. Falling back to libx264.",
-      error
-    );
+    if (encoder === "libx264") throw error;
 
-    invalidateEncoder();
+    const reason = error instanceof Error ? error.message : error;
+    console.warn(`GPU failed on this clip, using the CPU instead. ${reason}`);
+    recheckEncoder(encoder);
 
     await executeTrim(
       options,

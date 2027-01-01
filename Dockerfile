@@ -1,5 +1,5 @@
 # ---------- Stage 1: Build ----------
-FROM node:20-alpine AS builder
+FROM node:22-trixie-slim AS builder
 
 WORKDIR /app
 
@@ -15,13 +15,17 @@ RUN npm run build:server
 
 
 # ---------- Stage 2: Runtime ----------
-FROM node:20-alpine
+FROM node:22-trixie-slim
 
-RUN apk add --no-cache ffmpeg
+# Debian's ffmpeg supports NVIDIA, va-driver-all adds Intel and AMD
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ffmpeg va-driver-all \
+    && rm -rf /var/lib/apt/lists/*
 
 ENV INPUT_FOLDER=/video \
     OUTPUT_FOLDER=/video/Trimmed \
-    TEMP_FOLDER=/tmp
+    TEMP_FOLDER=/tmp \
+    NVIDIA_DRIVER_CAPABILITIES=compute,video,utility
 
 WORKDIR /app
 
