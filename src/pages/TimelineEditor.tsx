@@ -5,10 +5,8 @@ import type { AudioMode } from "../types/Audio";
 import { multiTrackFormats, type VideoOutputFormat } from "../types/VideoOutputFormat";
 import { TimelineSection } from "../components/EditVideo/TimelineSection";
 import OutputSettings from "../components/EditVideo/OutputSettings";
-import TrimActionPanel from "../components/EditVideo/TrimActionPanel";
 import { TimelineContextMenu } from "../components/EditVideo/TimelineContextMenu";
 import { TrimPopup } from "../components/EditVideo/TrimPopup";
-import { SourceMediaSection } from "../components/EditVideo/SourceMediaSection";
 import { useFileImport } from "../hooks/useFileImport";
 import { useTimelineRender } from "../hooks/useTimelineRender";
 import { useTrimState } from "../hooks/useTrimState";
@@ -45,15 +43,11 @@ export default function TimelineEditor() {
           }}
           className="flex flex-col gap-8"
         >
-          <SourceMediaSection
-            disabled={render.isSubmitting}
-            onFiles={handleFiles}
-          />
-
           <TimelineSection
             clips={timeline.clips}
             selectedId={timeline.selectedId}
             disabled={render.isSubmitting}
+            onFiles={handleFiles}
             onSelect={timeline.setSelectedId}
             onContext={(e, id) =>
               setContextMenu({ x: e.clientX, y: e.clientY, id })
@@ -65,6 +59,9 @@ export default function TimelineEditor() {
             outputName={outputName}
             outputFormat={outputFormat}
             audioMode={audioMode}
+            status={render.status}
+            progress={render.progress}
+            error={render.error}
             disabled={render.isSubmitting}
             onChange={(field, value) => {
               if (field === "outputName") setOutputName(value);
@@ -73,14 +70,6 @@ export default function TimelineEditor() {
               if (field === "audioMode")
                 setPreferredAudioMode(value as AudioMode);
             }}
-          />
-
-          <TrimActionPanel
-            status={render.status}
-            progress={render.progress}
-            error={render.error}
-            disabled={render.isSubmitting}
-            submitLabel="Render Timeline"
           />
         </form>
       </div>
