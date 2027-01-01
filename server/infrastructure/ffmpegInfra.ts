@@ -1,4 +1,7 @@
-import { spawn, spawnSync } from "child_process";
+import { execFile, spawn, spawnSync } from "child_process";
+import { promisify } from "util";
+
+const execFileAsync = promisify(execFile);
 
 type RunOptions = {
   onProgress?: (data: Record<string, string>) => void;
@@ -15,6 +18,24 @@ export function getEncoders(): string[] {
     .split("\n")
     .filter((line: string) => line.startsWith(" V"))
     .map((line: string) => line.trim().split(/\s+/)[1]);
+}
+
+type ProbedStream = {
+  codec_type?: string;
+  sample_rate?: string;
+  channels?: number;
+  tags?: { title?: string; name?: string; language?: string };
+};
+
+export async function probeStreams(inputPath: string): Promise<ProbedStream[]> {
+  const { stdout } = await execFileAsync("ffprobe", [
+    "-v", "error",
+    "-show_streams",
+    "-of", "json",
+    inputPath
+  ]);
+
+  return JSON.parse(stdout).streams ?? [];
 }
 
 export function runFFmpeg(

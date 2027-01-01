@@ -49,6 +49,17 @@ export function SortableClip({ clip, isSelected, disabled, onSelect, onContext }
       <div className="text-xs text-slate-500 mt-1">
         Length: {formatTime(clipDuration)}
       </div>
+      {clip.audioTracks ? (
+        <div className="text-xs text-slate-500 mt-1">
+          {clip.audioTracks.length
+            ? `Audio: ${clip.selectedTracks.length} of ${clip.audioTracks.length} tracks`
+            : "No audio"}
+        </div>
+      ) : (
+        <div className="text-xs text-red-400 mt-1">
+          Not readable in the input folder
+        </div>
+      )}
     </div>
   );
 }

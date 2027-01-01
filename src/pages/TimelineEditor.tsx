@@ -1,7 +1,8 @@
 import { useState } from "react";
 
 import { useTimeline } from "../hooks/useTimeline";
-import type { VideoOutputFormat } from "../types/VideoOutputFormat";
+import type { AudioMode } from "../types/Audio";
+import { multiTrackFormats, type VideoOutputFormat } from "../types/VideoOutputFormat";
 import { TimelineSection } from "../components/EditVideo/TimelineSection";
 import OutputSettings from "../components/EditVideo/OutputSettings";
 import TrimActionPanel from "../components/EditVideo/TrimActionPanel";
@@ -16,10 +17,12 @@ export default function TimelineEditor() {
   const { createClips } = useFileImport();
   const timeline = useTimeline();
   const render = useTimelineRender();
-  const { target, draft, setDraft, open, close } = useTrimState();
+  const { target, draft, setRange, toggleTrack, open, close } = useTrimState();
 
   const [outputName, setOutputName] = useState("");
   const [outputFormat, setOutputFormat] = useState<VideoOutputFormat>("mp4");
+  const [preferredAudioMode, setPreferredAudioMode] = useState<AudioMode>("separate");
+  const audioMode = multiTrackFormats.includes(outputFormat) ? preferredAudioMode : "merge";
   const [contextMenu, setContextMenu] = useState<{ x: number; y: number; id: string } | null>(null);
 
   async function handleFiles(files: File[]) {
@@ -36,7 +39,8 @@ export default function TimelineEditor() {
             render.submit(
               timeline.clips,
               outputName,
-              outputFormat
+              outputFormat,
+              audioMode
             );
           }}
           className="flex flex-col gap-8"
@@ -60,11 +64,14 @@ export default function TimelineEditor() {
           <OutputSettings
             outputName={outputName}
             outputFormat={outputFormat}
+            audioMode={audioMode}
             disabled={render.isSubmitting}
             onChange={(field, value) => {
               if (field === "outputName") setOutputName(value);
               if (field === "outputFormat")
                 setOutputFormat(value as VideoOutputFormat);
+              if (field === "audioMode")
+                setPreferredAudioMode(value as AudioMode);
             }}
           />
 
@@ -107,15 +114,15 @@ export default function TimelineEditor() {
         <TrimPopup
           clip={target}
           draft={draft}
-          onChange={(start, end) =>
-            setDraft({ start, end })
-          }
+          onChange={setRange}
+          onToggleTrack={toggleTrack}
           onCancel={close}
           onApply={() => {
             timeline.update(
               target.id,
               draft.start,
-              draft.end
+              draft.end,
+              draft.selectedTracks
             );
             close();
           }}
