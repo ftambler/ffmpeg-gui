@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useTrackPreview } from "../../hooks/useTrackPreview";
 import type { TrimDraft } from "../../hooks/useTrimState";
 import type { MediaDraft } from "../../types/MediaDraft";
 import { formatTime } from "../../utils/timeUtils";
@@ -47,6 +48,14 @@ export function TrimPopup({ clip, draft, onChange, onToggleTrack, onCancel, onAp
     }
     setError(undefined)
   }, [start, end]);
+
+  const { isUnavailable } = useTrackPreview({
+    videoRef,
+    videoUrl,
+    file: clip.file,
+    trackCount: clip.audioTracks?.length ?? 0,
+    selectedTracks: draft.selectedTracks,
+  });
 
   const timelineScale = duration > 0 ? duration : 1;
 
@@ -184,6 +193,12 @@ export function TrimPopup({ clip, draft, onChange, onToggleTrack, onCancel, onAp
                   </label>
                 ))}
               </div>
+
+              {isUnavailable && (
+                <p className="text-xs text-slate-400 mt-2">
+                  This browser can only preview track 1.
+                </p>
+              )}
             </fieldset>
           )}
 
