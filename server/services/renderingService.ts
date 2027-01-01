@@ -7,6 +7,7 @@ import { buildAudioArgs, buildTrackMetadataArgs, getAudioTracks, planAudio } fro
 import { RenderOptions } from "../types/RenderOptions.js";
 import { Media } from "../types/Media.js";
 import { safeJoin } from "../utils/PathUtils.js";
+import { ClipDetails } from "../utils/renderLog.js";
 import { BadRequestError } from "../controllers/errors.js";
 
 type TrimParams = {
@@ -31,7 +32,7 @@ export async function renderTrim(options: TrimParams) {
   return options.outputFile;
 }
 
-export async function renderTimeline(jobId: UUID, media: Media[], outputFile: string, { audioMode, encodingSpeed }: RenderOptions, onProgress?: (percent: number, message?: string) => void): Promise<string> {
+export async function renderTimeline(jobId: UUID, media: Media[], outputFile: string, { audioMode, encodingSpeed }: RenderOptions, onProgress?: (percent: number, message?: string) => void, onClip?: (clip: ClipDetails) => void): Promise<string> {
   if (!media.length) {
     throw new BadRequestError("Media array is empty");
   }
@@ -62,6 +63,16 @@ export async function renderTimeline(jobId: UUID, media: Media[], outputFile: st
         throw new Error(`Invalid time range for clip ${i}`);
       }
 
+      onClip?.({
+        number: i + 1,
+        clipCount: sortedMedia.length,
+        inputFile: clip.inputFile,
+        startTime: clip.startTime,
+        endTime: clip.endTime,
+        usedTracks: clipSources[i].flat(),
+        trackCount: audioTracks[i].length
+      });
+
       const tempOutput = path.join(jobDir, `trim_${i}.mp4`);
 
       await trimVideo({
@@ -73,9 +84,9 @@ export async function renderTimeline(jobId: UUID, media: Media[], outputFile: st
         encodingSpeed,
         audioArgs: buildAudioArgs(outputTracks, clipSources[i]),
         onProgress: (p) => {
-          if (!p.out_time_ms) return;
-
           const seconds = Number(p.out_time_ms) / 1_000_000;
+          if (!Number.isFinite(seconds)) return; // ffmpeg can report "N/A"
+
           const overall =
             (processedDuration + seconds) / totalDuration;
 

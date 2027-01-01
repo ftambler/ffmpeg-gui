@@ -1,4 +1,5 @@
 import { execFile, spawn, spawnSync } from "child_process";
+import path from "path";
 import { promisify } from "util";
 
 const execFileAsync = promisify(execFile);
@@ -33,7 +34,9 @@ export async function probeStreams(inputPath: string): Promise<ProbedStream[]> {
     "-show_streams",
     "-of", "json",
     inputPath
-  ]);
+  ]).catch(() => {
+    throw new Error(`Could not read ${path.basename(inputPath)}`);
+  });
 
   return JSON.parse(stdout).streams ?? [];
 }
@@ -44,6 +47,8 @@ export function runFFmpeg(
 ): Promise<void> {
   return new Promise((resolve, reject) => {
     const ffmpeg = spawn("ffmpeg", [
+      "-hide_banner",
+      "-loglevel", "error",
       ...args,
       "-progress", "pipe:1",
       "-nostats"
@@ -74,14 +79,20 @@ export function runFFmpeg(
       }
     });
 
-    // DEBUG LOGS
+    // Only kept to explain a failure, the first line usually has the cause
+    let errors = "";
+
     ffmpeg.stderr.on("data", (chunk) => {
-      console.error(chunk.toString());
+      if (errors.length < 2000) errors += chunk.toString();
     });
 
     ffmpeg.on("close", (code: number) => {
       if (code === 0) resolve();
-      else reject(new Error(`FFmpeg exited with code ${code}`));
+      else {
+        // Without the "[out#0/mp4 @ 0x56...]" prefix
+        const reason = errors.trim().split("\n")[0].replace(/^(\[[^\]]*\] )+/, "");
+        reject(new Error(`FFmpeg exited with code ${code}${reason && `: ${reason}`}`));
+      }
     });
 
     ffmpeg.on("error", reject);
