@@ -45,7 +45,7 @@ export function useFileImport() {
           id: crypto.randomUUID(),
           file,
           audioTracks,
-          selectedTracks: audioTracks?.map((_, i) => i) ?? [],
+          selectedTracks: audioTracks?.map((_, i) => i).filter((i) => audioTracks[i].canDecode) ?? [],
           startTime: 0,
           endTime: duration,
           timelineStartTime: 0,

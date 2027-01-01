@@ -1,4 +1,4 @@
-import { probeStreams } from "../infrastructure/ffmpegInfra.js";
+import { getDecodableCodecs, probeStreams } from "../infrastructure/ffmpegInfra.js";
 import { BadRequestError } from "../controllers/errors.js";
 import { AudioMode, AudioTrack } from "../types/Audio.js";
 
@@ -27,6 +27,7 @@ export async function getAudioTracks(inputPath: string): Promise<AudioTrack[]> {
     .map(s => ({
       channels: s.channels || 2,
       sampleRate: Number(s.sample_rate) || DEFAULT_SAMPLE_RATE,
+      canDecode: getDecodableCodecs().has(s.codec_name ?? ""),
       // mp4 and mov store the track title as "name"
       title: s.tags?.title ?? s.tags?.name,
       language: s.tags?.language === "und" ? undefined : s.tags?.language
@@ -62,7 +63,8 @@ export function planAudio(
   mode: AudioMode
 ): AudioPlan {
   const picks = clips.map(({ tracks, selected }) =>
-    tracks.map((_, i) => i).filter(i => selected?.includes(i) ?? true)
+    // One unreadable track would make the whole render fail
+    tracks.map((_, i) => i).filter(i => tracks[i].canDecode && (selected?.includes(i) ?? true))
   );
   const usedTracks = [...new Set(picks.flat())].sort((a, b) => a - b);
 

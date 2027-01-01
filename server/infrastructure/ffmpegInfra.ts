@@ -21,8 +21,28 @@ export function getEncoders(): string[] {
     .map((line: string) => line.trim().split(/\s+/)[1]);
 }
 
+let cachedDecodableCodecs: Set<string> | null = null;
+
+/** Names of the codecs this ffmpeg can read. */
+export function getDecodableCodecs(): Set<string> {
+  if (!cachedDecodableCodecs) {
+    const { stdout } = spawnSync("ffmpeg", ["-hide_banner", "-codecs"], { encoding: "utf8" });
+
+    // Lines look like " DEAIL. aac   AAC (Advanced Audio Coding)", D means it can decode
+    cachedDecodableCodecs = new Set(
+      (stdout ?? "")
+        .split("\n")
+        .filter(line => line.startsWith(" D"))
+        .map(line => line.trim().split(/\s+/)[1])
+    );
+  }
+
+  return cachedDecodableCodecs;
+}
+
 type ProbedStream = {
   codec_type?: string;
+  codec_name?: string; // missing when ffmpeg does not know the codec
   sample_rate?: string;
   channels?: number;
   tags?: { title?: string; name?: string; language?: string };

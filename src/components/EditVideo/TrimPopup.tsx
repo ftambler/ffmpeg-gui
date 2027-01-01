@@ -183,13 +183,14 @@ export function TrimPopup({ clip, draft, onChange, onToggleTrack, onCancel, onAp
 
               <div className="flex flex-wrap gap-x-6 gap-y-2">
                 {clip.audioTracks.map((track, i) => (
-                  <label key={i} className="flex items-center gap-2 text-sm text-slate-300">
+                  <label key={i} className={`flex items-center gap-2 text-sm ${track.canDecode ? "text-slate-300" : "text-slate-500"}`}>
                     <input type="checkbox" checked={draft.selectedTracks.includes(i)}
+                      disabled={!track.canDecode}
                       onChange={() => onToggleTrack(i)}
                       className="accent-blue-500"
                     />
                     Track {i + 1}
-                    <span className="text-slate-500">{track.title ?? track.language}</span>
+                    <span className="text-slate-500">{track.canDecode ? track.title ?? track.language : "Not supported"}</span>
                   </label>
                 ))}
               </div>

@@ -10,5 +10,5 @@ services:
       - ${HOST_OUTPUT_FOLDER}:/video/Trimmed
     restart: unless-stopped
     # Faster rendering (optional): remove the # for your GPU
-    # gpus: all                           # NVIDIA
-    # devices: ["/dev/dri:/dev/dri"]      # Intel or AMD on Linux
+    #gpus: all                           # NVIDIA
+    #devices: ["/dev/dri:/dev/dri"]      # Intel or AMD on Linux
