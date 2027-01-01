@@ -1,10 +1,11 @@
 import { api } from "../api/axios";
-import type { AudioMode, AudioTrack } from "../types/Audio";
+import type { AudioTrack } from "../types/Audio";
 import type { MediaPayload } from "../types/MediaDraft";
+import type { RenderOptions } from "../types/RenderOptions";
 
 export class RenderService {
-  static async requestTimelineRender( media: MediaPayload[], outputFile: string, audioMode: AudioMode): Promise<{ jobId: string }> {
-    const response = await api.post("/video/render", { media, outputFile, audioMode });
+  static async requestTimelineRender( media: MediaPayload[], outputFile: string, options: RenderOptions): Promise<{ jobId: string }> {
+    const response = await api.post("/video/render", { media, outputFile, ...options });
 
     return response.data;
   }

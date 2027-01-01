@@ -1,5 +1,6 @@
 import { runFFmpeg } from "../infrastructure/ffmpegInfra.js";
 import { buildVideoEncoderArgs, invalidateEncoder } from "./encoderService.js";
+import { EncodingSpeed } from "../types/RenderOptions.js";
 
 type TrimOptions = {
   inputPath: string;
@@ -8,6 +9,7 @@ type TrimOptions = {
   end: number;
   reencode?: boolean;
   audioArgs?: string[];
+  encodingSpeed?: EncodingSpeed;
   onProgress?: (data: Record<string, string>) => void;
 };
 
@@ -40,6 +42,8 @@ async function executeTrim(options: TrimOptions, encoderArgs: string[]): Promise
 }
 
 export async function trimVideo(options: TrimOptions): Promise<void> {
+  const { encodingSpeed = "very-fast" } = options;
+
   if (!options.reencode) {
     return executeTrim(options, []);
   }
@@ -47,7 +51,7 @@ export async function trimVideo(options: TrimOptions): Promise<void> {
   try {
     await executeTrim(
       options,
-      buildVideoEncoderArgs()
+      buildVideoEncoderArgs(encodingSpeed)
     );
   } catch (error) {
     console.warn(
@@ -59,7 +63,7 @@ export async function trimVideo(options: TrimOptions): Promise<void> {
 
     await executeTrim(
       options,
-      buildVideoEncoderArgs("libx264")
+      buildVideoEncoderArgs(encodingSpeed, "libx264")
     );
   }
 }

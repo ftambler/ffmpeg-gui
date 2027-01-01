@@ -2,6 +2,7 @@ import { useState } from "react";
 
 import { useTimeline } from "../hooks/useTimeline";
 import type { AudioMode } from "../types/Audio";
+import type { EncodingSpeed } from "../types/RenderOptions";
 import { multiTrackFormats, type VideoOutputFormat } from "../types/VideoOutputFormat";
 import { TimelineSection } from "../components/EditVideo/TimelineSection";
 import OutputSettings from "../components/EditVideo/OutputSettings";
@@ -21,6 +22,7 @@ export default function TimelineEditor() {
   const [outputFormat, setOutputFormat] = useState<VideoOutputFormat>("mp4");
   const [preferredAudioMode, setPreferredAudioMode] = useState<AudioMode>("separate");
   const audioMode = multiTrackFormats.includes(outputFormat) ? preferredAudioMode : "merge";
+  const [encodingSpeed, setEncodingSpeed] = useState<EncodingSpeed>("very-fast");
   const [contextMenu, setContextMenu] = useState<{ x: number; y: number; id: string } | null>(null);
 
   async function handleFiles(files: File[]) {
@@ -38,7 +40,7 @@ export default function TimelineEditor() {
               timeline.clips,
               outputName,
               outputFormat,
-              audioMode
+              { audioMode, encodingSpeed }
             );
           }}
           className="flex flex-col gap-8"
@@ -59,6 +61,7 @@ export default function TimelineEditor() {
             outputName={outputName}
             outputFormat={outputFormat}
             audioMode={audioMode}
+            encodingSpeed={encodingSpeed}
             status={render.status}
             progress={render.progress}
             error={render.error}
@@ -69,6 +72,8 @@ export default function TimelineEditor() {
                 setOutputFormat(value as VideoOutputFormat);
               if (field === "audioMode")
                 setPreferredAudioMode(value as AudioMode);
+              if (field === "encodingSpeed")
+                setEncodingSpeed(value as EncodingSpeed);
             }}
           />
         </form>
